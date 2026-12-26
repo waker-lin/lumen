@@ -39,3 +39,21 @@ python3 -B /path/to/monitor.py --run python train.py
 ## 本地测试
 
 `python -B -m unittest -v` 使用模拟显卡数据和本地短命令，不连接服务器。
+
+## 项目配置
+
+可在仓库外保存私有 JSON，指定训练输出所在分区和独立状态目录，例如
+
+```json
+{"disk_path":"/path/to/project/outputs","state_dir":"/path/to/monitor/state"}
+```
+
+采样和训练包装都使用同一个配置，参数放在 --run 之前。
+采样使用系统 Python 即可，训练命令仍指定原来的解释器和参数。
+
+```bash
+/usr/bin/python3 -B monitor.py --config /path/to/private.json
+/usr/bin/python3 -B monitor.py --config /path/to/private.json --run /path/to/env/bin/python train.py
+```
+
+仅查询目录所在文件系统的容量，不遍历训练结果。未传配置时使用家目录默认值。

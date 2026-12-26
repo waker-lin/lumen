@@ -59,3 +59,12 @@ class Tests(unittest.TestCase):
             records = [json.loads(p.read_text()) for p in Path(tmp).glob("job-*")]
             self.assertEqual(sorted(r["status"] for r in records), ["failed", "success"])
             self.assertNotIn("exit(", str(records))
+
+    def test_config(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            cfg = Path(tmp) / "test.json"
+            cfg.write_text(json.dumps(dict(disk_path=tmp, state_dir=tmp)))
+            self.assertEqual(m.settings(cfg), (Path(tmp), Path(tmp)))
+            cfg.write_text(json.dumps(dict(disk_path="relative", state_dir=tmp)))
+            with self.assertRaises(ValueError):
+                m.settings(cfg)

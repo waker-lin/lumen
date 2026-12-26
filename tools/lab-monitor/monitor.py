@@ -29,8 +29,19 @@ def gpu(index):
     return None
 
 
-def snapshot():
-    disk = shutil.disk_usage(str(Path.home()))
+def settings(config):
+    if not config:
+        return Path.home(), ROOT
+    data = json.loads(Path(config).read_text(encoding="utf-8-sig"))
+    disk = Path(data["disk_path"]).expanduser()
+    state = Path(data["state_dir"]).expanduser()
+    if not disk.is_absolute() or not state.is_absolute() or not disk.is_dir():
+        raise ValueError("Expected absolute paths and an existing disk_path directory")
+    return disk, state
+
+
+def snapshot(disk_path):
+    disk = shutil.disk_usage(str(disk_path))
     with open("/proc/meminfo") as stream:
         mem = {line.split()[0]: int(line.split()[1]) for line in stream
                if line.startswith(("MemTotal:", "MemAvailable:"))}
@@ -100,11 +111,14 @@ def run_job(command):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    global ROOT
+    parser.add_argument("--config", help="private JSON file outside the repository")
     parser.add_argument("--run", nargs=argparse.REMAINDER, metavar="COMMAND")
     args = parser.parse_args()
     if args.run == []:
         parser.error("--run requires a command")
     import fcntl
+    disk_path, ROOT = settings(args.config)
     ROOT.mkdir(mode=0o700, parents=True, exist_ok=True)
     if args.run:
         return run_job(args.run)
@@ -115,7 +129,7 @@ def main():
             return 0
         path = ROOT / "state.json"
         old = json.loads(path.read_text()) if path.exists() else {}
-        sample = snapshot()
+        sample = snapshot(disk_path)
         now = int(time.time())
         state, events = evaluate(sample, old.get("rules", {}), now)
         jobs = []
